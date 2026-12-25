@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain pacemaker lab: tune the stimulator yourself</title>
+<meta name="claude:search" content="Interactive simulation of 100 coupled neurons in a Parkinson-like brain rhythm. The visitor switches a stimulator off, constant or adaptive, adjusts its strength and the disease severity, and watches synchrony bursts, energy use and estimated battery life. Light and dark layout, English and Polish. Resembles a science museum exhibit or a physics applet.">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d2430;--mut:#667085;--card:#ffffff;--line:#e3e0d8;--acc:#1f4e79;--bad:#c0392b;--good:#1e8449;--stim:#e6a817}
+@media (prefers-color-scheme:dark){:root{--bg:#14181f;--fg:#e8eaee;--mut:#9aa4b2;--card:#1c222c;--line:#2d3544;--acc:#6fa8dc;--bad:#ff7b6b;--good:#5fd38d;--stim:#f2c14e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1020px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:24px;margin:0 0 4px;color:var(--acc)}
+.sub{color:var(--mut);margin:0 0 14px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.lang button{background:none;border:1px solid var(--line);color:var(--fg);padding:4px 10px;border-radius:6px;cursor:pointer}
+.lang button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+canvas{width:100%;display:block}
+.modes{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+.modes button{flex:1;min-width:86px;padding:8px 6px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;cursor:pointer;font-size:14px}
+.modes button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+label{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:8px}
+label b{color:var(--fg);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.meters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+@media(max-width:560px){.meters{grid-template-columns:1fr}}
+.m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.m .v{font-size:26px;font-weight:700}
+.m .t{font-size:12px;color:var(--mut)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--good);transition:width .3s}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+.story{margin-top:14px;font-size:14px}
+.story h3{margin:12px 0 4px;font-size:15px;color:var(--acc)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:4px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.l1::before{background:var(--acc)}.l2::before{background:var(--bad)}.l3::before{background:var(--stim)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<div>
+<h1 id="h1"></h1>
+<p class="sub" id="sub"></p>
+</div>
+<div class="lang"><button id="bEN" class="on">EN</button> <button id="bPL">PL</button></div>
+</div>
+
+<div class="grid">
+<div>
+<div class="card">
+<canvas id="ring" width="300" height="300"></canvas>
+<div class="legend"><span class="l1" id="lg1"></span><span class="l2" id="lg2"></span></div>
+</div>
+<div class="card" style="margin-top:14px">
+<div id="tMode" style="font-weight:600"></div>
+<div class="modes">
+<button id="mOff"></button><button id="mConst"></button><button id="mAda"></button>
+</div>
+<label><span id="tAmp"></span><b id="vAmp"></b></label>
+<input type="range" id="amp" min="0.05" max="0.8" step="0.05" value="0.35">
+<label id="rowThr"><span id="tThr"></span><b id="vThr"></b></label>
+<input type="range" id="thr" min="0.15" max="0.5" step="0.05" value="0.30">
+<label><span id="tSev"></span><b id="vSev"></b></label>
+<input type="range" id="sev" min="1.05" max="1.4" step="0.05" value="1.2">
+<label><span id="tSpd"></span><b id="vSpd"></b></label>
+<input type="range" id="spd" min="1" max="4" step="1" value="2">
+<div style="margin-top:10px;display:flex;gap:8px"><button id="reset" style="padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer"></button><button id="newp" style="padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer"></button></div>
+</div>
+</div>
+<div>
+<div class="card">
+<div style="font-weight:600" id="tTrace"></div>
+<canvas id="trace" width="660" height="230"></canvas>
+<div class="legend"><span class="l1" id="lt1"></span><span class="l2" id="lt2"></span><span class="l3" id="lt3"></span></div>
+</div>
+<div class="meters">
+<div class="m"><div class="t" id="tBurst"></div><div class="v" id="vBurst">–</div><div class="bar"><i id="bBurst" style="background:var(--bad)"></i></div></div>
+<div class="m"><div class="t" id="tEn"></div><div class="v" id="vEn">–</div><div class="bar"><i id="bEn" style="background:var(--stim)"></i></div></div>
+<div class="m"><div class="t" id="tBat"></div><div class="v" id="vBat">–</div><div class="bar"><i id="bBat"></i></div></div>
+</div>
+<details>
+<summary id="tAssume"></summary>
+<label><span id="tL0"></span><b id="vL0"></b></label>
+<input type="range" id="L0" min="2" max="8" step="0.5" value="4">
+<label><span id="tShare"></span><b id="vShare"></b></label>
+<input type="range" id="share" min="0.2" max="0.9" step="0.05" value="0.6">
+<label><span id="tRef"></span><b id="vRef"></b></label>
+<input type="range" id="ref" min="0.2" max="0.6" step="0.05" value="0.35">
+<div class="note" id="nAssume"></div>
+</details>
+</div>
+</div>
+
+<div class="story" id="story"></div>
+<div class="note" id="disc"></div>
+</div>
+
+<script>
+const T={
+EN:{h1:"Brain pacemaker lab",sub:"A model of the brain rhythm in Parkinson's disease. Switch the stimulator on and off and see how much battery each strategy costs.",
+lg1:"one dot = one group of neurons",lg2:"red arrow = a burst (too much synchrony)",
+mode:"Stimulation mode",off:"Off",cons:"Constant",ada:"Adaptive",amp:"Stimulation strength",thr:"Switch on when synchrony exceeds",sev:"Disease severity (coupling)",spd:"Speed",reset:"Restart",newp:"New patient",
+trace:"Synchrony of the neurons over time",lt1:"synchrony R",lt2:"burst level",lt3:"stimulation on",
+burst:"Time spent in bursts (last 20 s)",en:"Stimulation energy vs. constant",bat:"Estimated battery life",
+assume:"Battery assumptions (change them!)",L0:"Battery life with constant stimulation (years)",share:"Share of battery used by stimulation",ref:"Strength of constant stimulation used as reference",
+nAssume:"Battery life = L0 / ((1 − share) + share × energy ratio). These are example numbers for illustration, not data of any real device.",
+years:"years",
+story:`<h3>What you are looking at</h3><p>Neurons in a part of the brain called the subthalamic nucleus tick like tiny clocks. In Parkinson's disease they fall into step too much, in bursts, and movement suffers. The ring shows 100 model neurons. When they line up, the red arrow grows and the trace crosses the burst level.</p>
+<h3>Two ways to fix it</h3><p><b>Constant</b> stimulation is what implants do today: a steady train of electrical pulses, whatever the brain is doing. <b>Adaptive</b> stimulation listens first and sends pulses only when a burst starts. Try both at the same disease severity and watch the energy meter.</p>
+<h3>What our study found</h3><p>In 60 simulated patients, adaptive stimulation needed 60–70% less energy than constant stimulation for the same control of bursts. A mathematical analysis showed that a simple on/off rule is already close to the best possible feedback rule, so the larger waste is in sensing: the controller sees a delayed, noisy signal.</p>`,
+disc:"Educational model, not a medical device and not medical advice. Results from this simulation have not been tested on patients."},
+PL:{h1:"Laboratorium rozrusznika mózgu",sub:"Model rytmu mózgu w chorobie Parkinsona. Włączaj i wyłączaj stymulator i zobacz, ile baterii kosztuje każda strategia.",
+lg1:"jedna kropka = grupa neuronów",lg2:"czerwona strzałka = napad (za duża synchronia)",
+mode:"Tryb stymulacji",off:"Wyłączona",cons:"Stała",ada:"Adaptacyjna",amp:"Siła stymulacji",thr:"Włącz, gdy synchronia przekroczy",sev:"Nasilenie choroby (sprzężenie)",spd:"Szybkość",reset:"Od nowa",newp:"Nowy pacjent",
+trace:"Synchronia neuronów w czasie",lt1:"synchronia R",lt2:"poziom napadu",lt3:"stymulacja włączona",
+burst:"Czas w napadach (ostatnie 20 s)",en:"Energia stymulacji vs. stała",bat:"Szacowana żywotność baterii",
+assume:"Założenia dotyczące baterii (zmieniaj je!)",L0:"Żywotność baterii przy stałej stymulacji (lata)",share:"Udział stymulacji w zużyciu baterii",ref:"Siła stałej stymulacji użyta jako odniesienie",
+nAssume:"Żywotność = L0 / ((1 − udział) + udział × stosunek energii). To przykładowe liczby do celów poglądowych, a nie dane żadnego prawdziwego urządzenia.",
+years:"lat",
+story:`<h3>Na co patrzysz</h3><p>Neurony w części mózgu zwanej jądrem podwzgórzowym tykają jak maleńkie zegary. W chorobie Parkinsona zbyt często wpadają w ten sam rytm, napadami, i ruch na tym cierpi. Pierścień pokazuje 100 neuronów modelu. Gdy ustawiają się w jednej fazie, czerwona strzałka rośnie, a wykres przekracza poziom napadu.</p>
+<h3>Dwa sposoby naprawy</h3><p><b>Stała</b> stymulacja to to, co robią dzisiejsze implanty: równy ciąg impulsów, niezależnie od tego, co robi mózg. <b>Adaptacyjna</b> najpierw słucha i wysyła impulsy tylko wtedy, gdy zaczyna się napad. Wypróbuj obie przy tym samym nasileniu choroby i patrz na licznik energii.</p>
+<h3>Co pokazało nasze badanie</h3><p>U 60 symulowanych pacjentów stymulacja adaptacyjna potrzebowała o 60–70% mniej energii niż stała przy tej samej kontroli napadów. Analiza matematyczna pokazała, że prosta reguła włącz/wyłącz jest już bliska najlepszej możliwej reguły sprzężenia zwrotnego, więc większa strata leży w czujniku: sterownik widzi opóźniony, zaszumiony sygnał.</p>`,
+disc:"Model edukacyjny, nie wyrób medyczny i nie porada medyczna. Wyniki tej symulacji nie były sprawdzane na pacjentach."}};
+let lang='EN';
+const $=id=>document.getElementById(id);
+const N=100,DT=0.002,PE=4,CE=10,TAU=0.04,ON=0.02,RB=0.40,SIG=12,D=3.5;
+const kc=s=>2*s*Math.sqrt(2*Math.PI)/Math.PI;
+let mode='ada',om,th,robs,A,Aon,on,step,hist,kap=1.2;
+let win=[]; // rolling 20 s (per control tick: burst, A^2)
+function randn(){let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function newPatient(){om=Array.from({length:N},()=>SIG*randn());restart()}
+function restart(){th=Array.from({length:N},()=>Math.random()*2*Math.PI);robs=0;A=0;on=false;step=0;hist=[];win=[]}
+const g=()=>({amp:+$('amp').value,thr:+$('thr').value,sev:+$('sev').value,spd:+$('spd').value});
+function advance(nsteps){
+ const p=g();const K=p.sev*kc(SIG);const sq=Math.sqrt(2*D*DT);
+ for(let s=0;s<nsteps;s++){
+  let cr=0,ci=0;for(let i=0;i<N;i++){cr+=Math.cos(th[i]);ci+=Math.sin(th[i])}cr/=N;ci/=N;
+  const R=Math.hypot(cr,ci),psi=Math.atan2(ci,cr);
+  for(let i=0;i<N;i++)th[i]+=(om[i]+K*R*Math.sin(psi-th[i]))*DT+sq*randn();
+  if(step%PE===0&&A>0)for(let i=0;i<N;i++)th[i]+=A*randn();
+  if(step%CE===0){
+   cr=0;ci=0;for(let i=0;i<N;i++){cr+=Math.cos(th[i]);ci+=Math.sin(th[i])}cr/=N;ci/=N;const R2=Math.hypot(cr,ci);
+   const a=DT*CE/TAU;robs=(1-a)*robs+a*(R2+ON*randn());
+   if(mode==='off')A=0;else if(mode==='const')A=p.amp;
+   else{if(robs>p.thr)on=true;else if(robs<p.thr-0.05)on=false;A=on?p.amp:0}
+   hist.push([R2,A]);if(hist.length>600)hist.shift();   // 12 s
+   win.push([R2>RB?1:0,A*A]);if(win.length>1000)win.shift();  // 20 s
+  }
+  step++;
+ }
+}
+function draw(){
+ const c=$('ring'),x=c.getContext('2d'),W=c.width,H=c.height,cx=W/2,cy=H/2,r=W*0.38;
+ const css=getComputedStyle(document.documentElement);const acc=css.getPropertyValue('--acc'),bad=css.getPropertyValue('--bad'),mut=css.getPropertyValue('--mut'),line=css.getPropertyValue('--line'),stim=css.getPropertyValue('--stim');
+ x.clearRect(0,0,W,H);x.strokeStyle=line;x.lineWidth=2;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+ let cr=0,ci=0;for(let i=0;i<N;i++){cr+=Math.cos(th[i]);ci+=Math.sin(th[i])}cr/=N;ci/=N;const R=Math.hypot(cr,ci),psi=Math.atan2(ci,cr);
+ const burst=R>RB;
+ if(A>0){x.strokeStyle=stim;x.lineWidth=5;x.globalAlpha=0.35+Math.min(0.5,A);x.beginPath();x.arc(cx,cy,r+12,0,7);x.stroke();x.globalAlpha=1}
+ x.fillStyle=burst?bad:acc;
+ for(let i=0;i<N;i++){x.beginPath();x.arc(cx+r*Math.cos(th[i]),cy-r*Math.sin(th[i]),4,0,7);x.fill()}
+ x.strokeStyle=burst?bad:mut;x.lineWidth=4;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+r*R*Math.cos(psi)*1.0,cy-r*R*Math.sin(psi)*1.0);x.stroke();
+ x.fillStyle=burst?bad:mut;x.font='bold 15px system-ui';x.textAlign='center';x.fillText('R = '+R.toFixed(2),cx,cy+r+34);
+ // trace
+ const t=$('trace'),y=t.getContext('2d'),w=t.width,h=t.height,pl=34,pb=18;
+ y.clearRect(0,0,w,h);y.strokeStyle=line;y.lineWidth=1;y.fillStyle=mut;y.font='11px system-ui';y.textAlign='right';
+ for(const v of [0,0.25,0.5,0.75,1]){const yy=h-pb-(h-pb-6)*v;y.beginPath();y.moveTo(pl,yy);y.lineTo(w,yy);y.stroke();y.fillText(v.toFixed(2),pl-4,yy+4)}
+ const n=hist.length,sx=(w-pl)/600;
+ for(let i=0;i<n;i++){if(hist[i][1]>0){y.fillStyle=stim;y.globalAlpha=0.25+Math.min(0.5,hist[i][1]);y.fillRect(pl+i*sx,6,Math.max(sx,1),h-pb-6);y.globalAlpha=1}}
+ const yb=h-pb-(h-pb-6)*RB;y.strokeStyle=bad;y.setLineDash([5,4]);y.beginPath();y.moveTo(pl,yb);y.lineTo(w,yb);y.stroke();y.setLineDash([]);
+ y.strokeStyle=acc;y.lineWidth=2;y.beginPath();for(let i=0;i<n;i++){const yy=h-pb-(h-pb-6)*Math.min(1,hist[i][0]);i?y.lineTo(pl+i*sx,yy):y.moveTo(pl+i*sx,yy)}y.stroke();
+ // meters
+ const p=g(),m=win.length;let bf=0,en=0;for(const q of win){bf+=q[0];en+=q[1]}
+ if(m>100){bf/=m;en/=m;const ref=+$('ref').value,er=en/(ref*ref),s=+$('share').value,L0=+$('L0').value;
+  const life=L0/((1-s)+s*er),lifeMax=L0/(1-s);
+  $('vBurst').textContent=(bf*100).toFixed(0)+'%';$('bBurst').style.width=(bf*100)+'%';
+  $('vEn').textContent=(er*100).toFixed(0)+'%';$('bEn').style.width=Math.min(100,er*100)+'%';
+  $('vBat').textContent=life.toFixed(1)+' '+T[lang].years;$('bBat').style.width=Math.min(100,life/lifeMax*100)+'%';}
+}
+function setText(){const t=T[lang];
+ const m={h1:'h1',sub:'sub',lg1:'lg1',lg2:'lg2',mode:'tMode',amp:'tAmp',thr:'tThr',sev:'tSev',spd:'tSpd',trace:'tTrace',lt1:'lt1',lt2:'lt2',lt3:'lt3',burst:'tBurst',en:'tEn',bat:'tBat',assume:'tAssume',L0:'tL0',share:'tShare',ref:'tRef',nAssume:'nAssume',disc:'disc'};
+ for(const k in m)$(m[k]).textContent=t[k];
+ $('mOff').textContent=t.off;$('mConst').textContent=t.cons;$('mAda').textContent=t.ada;$('reset').textContent=t.reset;$('newp').textContent=t.newp;$('story').innerHTML=t.story;
+ document.documentElement.lang=lang.toLowerCase();document.title=t.h1;
+ $('bEN').classList.toggle('on',lang==='EN');$('bPL').classList.toggle('on',lang==='PL');}
+function vals(){$('vAmp').textContent=(+$('amp').value).toFixed(2)+' rad';$('vThr').textContent=(+$('thr').value).toFixed(2);$('vSev').textContent=(+$('sev').value).toFixed(2);$('vSpd').textContent='×'+$('spd').value;
+ $('vL0').textContent=$('L0').value;$('vShare').textContent=Math.round($('share').value*100)+'%';$('vRef').textContent=(+$('ref').value).toFixed(2)+' rad';
+ $('rowThr').style.display=$('thr').style.display=(mode==='ada')?'flex':'none';$('thr').style.display=(mode==='ada')?'block':'none';
+ $('amp').parentElement;}
+function setMode(m){mode=m;for(const [id,k] of [['mOff','off'],['mConst','const'],['mAda','ada']])$(id).classList.toggle('on',k===m);vals()}
+$('mOff').onclick=()=>setMode('off');$('mConst').onclick=()=>setMode('const');$('mAda').onclick=()=>setMode('ada');
+document.querySelectorAll('input[type=range]').forEach(e=>e.addEventListener('input',vals));
+$('reset').onclick=restart;$('newp').onclick=newPatient;
+$('bEN').onclick=()=>{lang='EN';setText();vals()};$('bPL').onclick=()=>{lang='PL';setText();vals()};
+if((navigator.language||'').toLowerCase().startsWith('pl'))lang='PL';
+setText();vals();setMode('off');newPatient();
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;acc+=dt*(+$('spd').value)*0.6/DT;const n=Math.floor(acc);acc-=n;advance(Math.min(n,800));draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
