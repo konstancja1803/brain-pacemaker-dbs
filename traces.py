@@ -8,4 +8,5 @@ for name,c in (('none',NoStim()),('cont',Continuous(np.array([0.5]))),('thr',Thr
     o=simulate(K,D,sw,c,T=12.0,seed=11,keep=True)
     out[name]=dict(R=o['R'][:,0],A=o['A'][:,0] if 'A' in o else None,energy=o['energy'][0],burst=o['burst'][0])
     print(name,round(o['burst'][0],3),round(o['energy'][0],4))
-pickle.dump(out,open('/home/claude/comic/traces.pkl','wb'))
+with open('traces.pkl','wb') as f:
+    pickle.dump(out, f)
