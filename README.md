@@ -51,7 +51,7 @@ The report uses two open datasets, which are not redistributed here:
 * Pardo-Valencia J, Fernández-García C, Alonso-Frech F, Foffani G. Oscillatory vs. non-oscillatory subthalamic beta activity in Parkinson's disease [dataset]. Zenodo 2023, v1.0.0, <https://zenodo.org/records/10078352> (CC BY 4.0).
 * Wiest C, Torrecillos F, Pogosyan A, Baig F, Pereira EA, Morgante F, Ashkan K, Tan H. STN local field potential recordings from awake patients with Parkinson's, ON and OFF meds, and during 130 Hz DBS [dataset]. University of Oxford 2022, doi:10.5287/bodleian:mzJ7YwXvo (CC BY-SA 4.0).
 
-Download them, then open `notebook.ipynb`. The notebook still contains the absolute paths of the machine it was run on (`/home/claude/data/...`); change them to your download folder. The cell that computes the burst statistics is documented in the report (notch filters at the stimulation frequency and harmonics, a band of 3 Hz either side of each recording's own beta peak, Hilbert envelope, a burst is the envelope above its own 75th percentile).
+Download them, then open `notebook.ipynb`. The notebook still contains the absolute paths of the machine it was run on (./data/...`); change them to your download folder. The cell that computes the burst statistics is documented in the report (notch filters at the stimulation frequency and harmonics, a band of 3 Hz either side of each recording's own beta peak, Hilbert envelope, a burst is the envelope above its own 75th percentile).
 
 ## Limits
 
