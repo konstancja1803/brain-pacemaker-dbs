@@ -109,7 +109,7 @@ lab(bx-0.06,base+bh*0.5,'energy\nused',ha='right',va='center')
 ax.plot([bx-0.03,bx+1.38],[base]*2,color=INK,lw=0.8,zorder=6)
 # 6
 x0,y0=frame(5,'Does the twin match reality?',"Tested on 75 + 26 open human recordings. Without being fitted to it, the model predicted bursts 6% shorter under stimulation; patients showed 7%.")
-O=np.load('/home/claude/comic/dr.npy')
+O=np.load('dr.npy')
 cx0=x0+0.50; cw=0.60; yb=y0+ART_Y+0.02; hh=TOP-ART_Y-0.22; lo,hi=0.70,1.20
 yy=lambda v: yb+(v-lo)/(hi-lo)*hh
 ax.add_patch(Rectangle((cx0-0.05,yy(0.909)),cw+0.1,yy(0.977)-yy(0.909),fc=BLUE,alpha=0.25,lw=0,zorder=5))
