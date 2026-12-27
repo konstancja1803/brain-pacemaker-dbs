@@ -5,7 +5,7 @@ from matplotlib.patches import FancyBboxPatch, Circle, Rectangle, FancyArrowPatc
 from scipy.interpolate import splprep, splev
 plt.rcParams['font.family']='serif'; plt.rcParams['font.serif']=['TeX Gyre Termes','Liberation Serif','DejaVu Serif']
 plt.rcParams['mathtext.fontset']='stix'
-tr=pickle.load(open('/home/claude/comic/traces.pkl','rb'))
+tr=pickle.load(open('traces.pkl','rb'))
 INK='#111111'; BLUE='#1f6fa8'; PAPER='#fbf9f4'; GREY='#5f5f5f'
 W,H=6.4,5.05; GAP=0.12; BAN=0.26
 PW=(W-2*GAP)/3; PH=(H-GAP-BAN-0.04)/2
