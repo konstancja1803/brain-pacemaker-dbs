@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/home/claude/dbs')
+
 import numpy as np, pickle
 from sim import *
 # one illustrative virtual patient (original-prior-like), 12 s, untreated / continuous / threshold
