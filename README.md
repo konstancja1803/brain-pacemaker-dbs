@@ -6,7 +6,7 @@ The study is computational. A Kuramoto model of 100 phase oscillators generates 
 
 ## Authorship and use of AI
 
-The research question, the design of the project, the choice of model and data, and the interpretation of the results are mine. The code for the simulations, the analyses and the figures was written with the help of an AI assistant (Claude, Anthropic). I checked the results against the data and the literature and asked for corrections where they were wrong. The report discloses this as well.
+The research question, the design of the project, the choice of model and data, and the interpretation of the results are mine. The code for the simulations was developed with assistance from an AI assistant (Claude, Anthropic). I checked the results against the data and the literature and asked for corrections where they were wrong. The report discloses this as well.
 
 ## Layout
 
